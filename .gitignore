@@ -1,0 +1,26 @@
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Data and Models
+data/
+*.xlsx
+*.xls
+*.csv
+models_saved/
+*.joblib
+*.pkl
+
+# IDE / System
+.vscode/
+.idea/
+.DS_Store
