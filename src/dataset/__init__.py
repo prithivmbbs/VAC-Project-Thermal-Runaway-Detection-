@@ -1,7 +1,7 @@
 """
-Dataset loaders and generators module.
+Dataset loaders module.
 """
 from .excel_loader import ExcelBatteryDataLoader
-from .battery_data_generator import BatteryDataGenerator
 
-__all__ = ["ExcelBatteryDataLoader", "BatteryDataGenerator"]
+__all__ = ["ExcelBatteryDataLoader"]
+
