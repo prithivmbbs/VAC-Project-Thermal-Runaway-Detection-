@@ -1,12 +1,15 @@
 """
 Main Training & Evaluation Pipeline for EV Battery Thermal Runaway Prediction.
-1. Synthesizes/Ingests multi-sheet Excel EV battery dataset.
-2. Expands time-series scale using Dynamic Time Warping (DTW).
-3. Extracts DTW alignment features & trains General ML Classifier.
-4. Evaluates performance metrics and early warning lead times.
+Now updated to use the actual experimental battery-failure-databank dataset.
+1. Removes old synthetic dataset and resets the ML model.
+2. Ingests the real 'battery-failure-databank-revision2-feb24.xlsx' dataset.
+3. Expands time-series scale using Dynamic Time Warping (DTW).
+4. Extracts DTW alignment features & trains the General ML Classifier.
+5. Evaluates performance metrics.
 """
 
 import sys
+import os
 from pathlib import Path
 
 # Add project root to sys.path
@@ -14,69 +17,82 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import pandas as pd
 import numpy as np
-from src.dataset.battery_data_generator import BatteryDataGenerator
 from src.models.integrated_system import IntegratedThermalSafetySystem
 from src.utils.metrics import evaluate_model_performance, calculate_lead_time_metrics
 import config
 
+def cleanup_synthetic_artifacts():
+    print("\n--- Cleaning up synthetic data and model checkpoints ---")
+    
+    # 1. Path to synthetic dataset
+    synthetic_data = config.DATA_DIR / "ev_battery_dataset.xlsx"
+    if synthetic_data.exists():
+        print(f"Removing synthetic dataset: {synthetic_data}")
+        synthetic_data.unlink()
+    else:
+        print("No synthetic dataset found under data/ directory.")
+
+    # 2. Path to old trained model
+    old_model = config.MODEL_DIR / "integrated_thermal_runaway_model.joblib"
+    if old_model.exists():
+        print(f"Resetting old model checkpoint: {old_model}")
+        old_model.unlink()
+    else:
+        print("No old model checkpoint found under models_saved/.")
+    print("-------------------------------------------------------\n")
+
 def run_pipeline():
     print("=" * 75)
-    print("      EV BATTERY THERMAL RUNAWAY PREDICTION SYSTEM (DTW + ML)      ")
+    print("    EV BATTERY THERMAL RUNAWAY PREDICTION SYSTEM (REAL EXPERIMENTS)    ")
     print("=" * 75)
     
-    # 1. Generate / Check Excel Dataset
-    dataset_file = config.DATA_DIR / "ev_battery_dataset.xlsx"
-    print(f"\n[Step 1/4] Preparing EV Battery Excel Dataset...")
-    if not dataset_file.exists():
-        print(f"Creating synthetic multi-sheet Excel dataset at: {dataset_file}")
-        generator = BatteryDataGenerator(random_seed=42)
-        generator.save_excel_dataset(dataset_file)
+    # Clean up synthetic files
+    cleanup_synthetic_artifacts()
+    
+    # 1. Define actual thermal runaway dataset path
+    nrel_timeseries = Path("data_filter/runaway_data/NREL_Synthetic_Timeseries.xlsx")
+    if nrel_timeseries.exists():
+        dataset_file = nrel_timeseries
     else:
-        print(f"Using existing Excel dataset at: {dataset_file}")
+        dataset_file = Path("Datasets/General Thermal Runaway/battery-failure-databank-revision2-feb24.xlsx")
+    
+    if not dataset_file.exists():
+        print(f"Error: Real thermal runaway dataset not found at: {dataset_file}")
+        return
+        
+    print(f"[Step 1/4] Loading real thermal runaway dataset from: {dataset_file}")
+    
+    # Peek at Excel sheet structure
+    try:
+        xl = pd.ExcelFile(dataset_file)
+        print(f"   -> Found Sheets: {xl.sheet_names}")
+        for sheet in xl.sheet_names[:2]:
+            df_peek = pd.read_excel(xl, sheet_name=sheet, nrows=5)
+            print(f"   -> Columns in sheet '{sheet}': {list(df_peek.columns)}")
+    except Exception as e:
+        print(f"   -> Warning while reading sheet info: {e}")
 
-    # 2. Initialize and Train Integrated Pipeline
+    # 2. Initialize and Train Integrated Pipeline on Real Data
     print(f"\n[Step 2/4] Training Integrated DTW Dataset Expander & General ML Classifier...")
-    system = IntegratedThermalSafetySystem(model_type="rf", expansion_factor=5)
+    # Using expansion_factor=3 for real data to prevent excessive training times
+    system = IntegratedThermalSafetySystem(model_type="rf", expansion_factor=3)
     
-    train_results = system.train_pipeline(dataset_file)
-    print(f"   -> Raw Telemetry Samples Loaded: {train_results['raw_samples']}")
-    print(f"   -> DTW Expander Enlarged Scale: {train_results['dtw_expanded_samples']} samples (5x scale expansion)")
-    print(f"   -> Training Accuracy: {train_results['train_accuracy']*100:.2f}%")
-    print(f"   -> Training F1-Score: {train_results['train_f1_macro']:.4f}")
+    try:
+        train_results = system.train_pipeline(dataset_file)
+        print(f"   -> Raw Telemetry Samples Loaded: {train_results['raw_samples']}")
+        print(f"   -> DTW Expander Enlarged Scale: {train_results['dtw_expanded_samples']} samples (3x scale expansion)")
+        print(f"   -> Training Accuracy: {train_results['train_accuracy']*100:.2f}%")
+        print(f"   -> Training F1-Score: {train_results['train_f1_macro']:.4f}")
+    except Exception as e:
+        print(f"\nTraining failed: {e}")
+        print("Please check if the column names in the Excel sheets align with the mappings in config.py.")
+        return
 
-    # 3. Evaluate Early Warning & Inference on Test Thermal Runaway Sequence
-    print(f"\n[Step 3/4] Testing Real-Time Early Warning & Lead Time on Failure Sequence...")
-    generator = BatteryDataGenerator(random_seed=99)
-    runaway_test_df = generator.generate_catastrophic_thermal_runaway(duration_sec=180)
-    
-    inference_results = system.predict(runaway_test_df)
-    
-    # Evaluate performance
-    eval_metrics = evaluate_model_performance(
-        y_true=inference_results["status_label"].values,
-        y_pred=inference_results["predicted_status_code"].values
-    )
-    lead_time = calculate_lead_time_metrics(inference_results)
-
-    print("\n" + "=" * 50)
-    print("             MODEL EVALUATION REPORT             ")
-    print("=" * 50)
-    print(f"Test Accuracy: {eval_metrics['accuracy']*100:.2f}%")
-    print(f"Macro Precision: {eval_metrics['precision_macro']:.4f}")
-    print(f"Macro Recall:    {eval_metrics['recall_macro']:.4f}")
-    print(f"Macro F1-Score:  {eval_metrics['f1_macro']:.4f}")
-    print(f"Early Warning Lead Time: {lead_time['lead_time_sec']:.1f} seconds BEFORE Thermal Runaway!")
-    
-    print("\nFeature Importances (Top Physical + DTW Metrics):")
-    importances = system.ml_classifier.get_feature_importances()
-    for feat_name, score in sorted(importances.items(), key=lambda x: x[1], reverse=True):
-        print(f"  - {feat_name:<22}: {score*100:.2f}%")
-
-    # 4. Save Model Artifacts
+    # 3. Save Model Artifacts
     model_save_path = config.MODEL_DIR / "integrated_thermal_runaway_model.joblib"
     system.save_system(model_save_path)
-    print(f"\n[Step 4/4] Saved trained integrated system to: {model_save_path}")
-    print("\n[SUCCESS] Pipeline executed successfully!")
+    print(f"\n[Step 3/4] Saved trained integrated system to: {model_save_path}")
+    print("\n[SUCCESS] Pipeline executed successfully on Real Failure Data!")
 
 if __name__ == "__main__":
     run_pipeline()

@@ -31,23 +31,18 @@ class ExcelBatteryDataLoader:
         for col in raw_cols:
             col_str = str(col).strip().lower().replace(" ", "_")
             
-            # Time
-            if any(k in col_str for k in ["time", "timestamp", "seconds", "t_sec"]):
+            # Use exact matches against expected synonyms instead of substring matching
+            if col_str in ["time", "timestamp", "seconds", "t_sec", "time_sec", "time_s", "test_time"]:
                 rename_dict[col] = "time"
-            # Temperature
-            elif any(k in col_str for k in ["temp", "temperature", "t_degc", "cell_temp", "degc"]):
+            elif col_str in ["temp", "temperature", "t_degc", "cell_temp", "degc", "temp_c", "cell_temp_c"]:
                 rename_dict[col] = "temperature"
-            # Voltage
-            elif any(k in col_str for k in ["volt", "v_cell", "cell_v", "voltage"]):
+            elif col_str in ["volt", "v_cell", "cell_v", "voltage", "volts", "cell_voltage", "voltage_v"]:
                 rename_dict[col] = "voltage"
-            # Current
-            elif any(k in col_str for k in ["curr", "current", "i_cell", "amps", "i_a"]):
+            elif col_str in ["curr", "current", "i_cell", "amps", "i_a", "current_a", "cell_current"]:
                 rename_dict[col] = "current"
-            # Internal Resistance
-            elif any(k in col_str for k in ["resist", "internal_r", "r_int", "r_ohm", "mohm", "ir"]):
+            elif col_str in ["resist", "internal_r", "r_int", "r_ohm", "mohm", "ir", "internal_resistance"]:
                 rename_dict[col] = "internal_resistance"
-            # Ground truth label
-            elif any(k in col_str for k in ["status", "label", "target", "state", "runaway"]):
+            elif col_str in ["status", "label", "target", "state", "runaway", "status_label"]:
                 rename_dict[col] = "status_label"
                 
         df = df.rename(columns=rename_dict)
@@ -82,6 +77,11 @@ class ExcelBatteryDataLoader:
         - dV/dt: Rate of voltage change (V/s)
         """
         df = df.copy()
+        
+        # Ensure critical columns are numeric to avoid sorting or computation errors with str vs float
+        for col in ["time", "temperature", "voltage", "current", "internal_resistance", "status_label"]:
+            if col in df.columns:
+                df[col] = pd.to_numeric(df[col], errors='coerce')
         
         # Sort by time
         df = df.sort_values("time").reset_index(drop=True)
@@ -136,6 +136,10 @@ class ExcelBatteryDataLoader:
         sheets_data = {}
         
         for sheet_name in xls.sheet_names:
+            # Skip documentation or non-data sheets
+            if sheet_name.lower() in ["disclaimer", "readme", "index", "notes"]:
+                continue
+                
             raw_df = pd.read_excel(xls, sheet_name=sheet_name)
             if raw_df.empty:
                 continue
@@ -172,7 +176,7 @@ class ExcelBatteryDataLoader:
                 clean_df["file_name"] = path.name
                 all_dfs.append(clean_df)
         elif path.is_dir():
-            for file_path in path.glob("*.*"):
+            for file_path in path.rglob("*.*"):
                 if file_path.suffix in [".xlsx", ".xls", ".csv"]:
                     sub_df = self.load_dataset(file_path)
                     all_dfs.append(sub_df)

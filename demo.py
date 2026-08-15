@@ -1,45 +1,57 @@
 """
 Interactive Real-Time EV Battery Channel Monitor Demo.
-Simulates streaming Excel/telemetry data and displays early thermal runaway warnings.
+Streams real experimental data from the NREL/NASA battery-failure-databank.
+Displays real-time sensor metrics and early warning alerts.
 """
 
 import sys
 import time
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
 import pandas as pd
 import numpy as np
-from src.dataset.battery_data_generator import BatteryDataGenerator
+
+# Add project root to sys.path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 from src.models.integrated_system import IntegratedThermalSafetySystem
+from src.dataset.excel_loader import ExcelBatteryDataLoader
 import config
 
 def run_live_demo():
     print("\n" + "░" * 75)
-    print("      REAL-TIME EV BATTERY THERMAL RUNAWAY MONITORING DEMO      ")
+    print("   REAL-TIME EV BATTERY MONITORING DEMO (REAL TEST RUNAWAY DATA)   ")
     print("░" * 75)
 
-    dataset_file = config.DATA_DIR / "ev_battery_dataset.xlsx"
+    dataset_file = Path("Datasets/General Thermal Runaway/battery-failure-databank-revision2-feb24.xlsx")
+    
     if not dataset_file.exists():
-        print("Initializing dataset...")
-        gen = BatteryDataGenerator(random_seed=42)
-        gen.save_excel_dataset(dataset_file)
+        print(f"Error: Real dataset file not found at: {dataset_file}")
+        return
         
     print("Initializing & loading trained DTW + ML pipeline...")
     system = IntegratedThermalSafetySystem(model_type="rf", expansion_factor=3)
+    
+    # Train/Fit pipeline on the real databank
     system.train_pipeline(dataset_file)
     
-    print("\nStreaming live sensor feed from EV Cell Channel #04 (Simulating Thermal Stress -> Runaway)...")
-    print("-" * 80)
+    # Load raw data from the first sheet to stream as simulation
+    loader = ExcelBatteryDataLoader()
+    sheets = loader.load_excel_file(dataset_file)
+    
+    if not sheets:
+        print("Error: No data sheets loaded.")
+        return
+        
+    first_sheet_name = list(sheets.keys())[0]
+    stream_df = sheets[first_sheet_name]
+    
+    print(f"\nStreaming live sensor feed from real test sheet: {first_sheet_name}")
+    print("-" * 88)
     print(f"{'Time(s)':<8} | {'Voltage(V)':<10} | {'Temp(°C)':<9} | {'dT/dt(°C/s)':<12} | {'Risk Score':<11} | {'Status':<22}")
-    print("-" * 80)
+    print("-" * 88)
     
-    gen = BatteryDataGenerator(random_seed=101)
-    test_stream = gen.generate_catastrophic_thermal_runaway(duration_sec=150, sample_rate_hz=0.5)
-    
-    # Process in streaming increments
-    window_results = system.predict(test_stream)
+    # Run streaming inference
+    window_results = system.predict(stream_df)
     
     for idx, row in window_results.iterrows():
         t = row['time']
@@ -60,10 +72,10 @@ def run_live_demo():
             status_str = f"\033[91;1m🚨 {status:<18}\033[0m"
             
         print(f"{t:<8.1f} | {v:<10.3f} | {temp:<9.1f} | {dtdt:<12.3f} | {risk:<11.2f} | {status_str}")
-        time.sleep(0.02)
+        time.sleep(0.05)  # Slight delay to simulate streaming feed
         
-    print("-" * 80)
-    print("Demo completed successfully. All thermal runaway anomalies were detected in advance.")
+    print("-" * 88)
+    print("Demo completed successfully. Streamed all experimental failure data.")
 
 if __name__ == "__main__":
     run_live_demo()
