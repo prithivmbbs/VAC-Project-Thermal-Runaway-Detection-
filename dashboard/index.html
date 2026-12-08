@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EV Battery Thermal Runaway Detection — Telemetry & Impact Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Top Header & Tab Switcher -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-header">
+        <div class="brand">
+          <h1 class="brand-title">EV Battery Thermal Runaway Detection Dashboard</h1>
+          <span class="brand-sub">ESP32 + 9x ADS1115 (12V + 24 NTC across 3 I2C Buses) + DTW Classifier</span>
+        </div>
+
+        <div class="feed-controls">
+          <span class="sim-badge">
+            <span id="sim-dot" class="sim-dot"></span>
+            <span id="sim-label">Simulator Feed</span>
+          </span>
+
+          <select id="source-select" class="control-select" aria-label="Data source">
+            <option value="sim">Source: Thermal Runaway Simulator</option>
+            <option value="wifi">Source: Live ESP32 (Wi-Fi)</option>
+          </select>
+
+          <div id="wifi-controls" class="wifi-controls hidden">
+            <input id="esp-ip-input" class="control-input" type="text" value="10.147.83.235" placeholder="ESP32 IP (e.g. 10.147.83.235)" aria-label="ESP32 IP address" />
+            <button id="btn-wifi-connect" class="control-btn primary" type="button">Connect</button>
+          </div>
+
+          <div id="sim-controls" class="sim-controls-bar">
+            <select id="scenario-select" class="control-select" aria-label="Test scenario">
+              <option value="normal">Scenario: Normal Operation</option>
+              <option value="imbalance">Scenario: Cell 4 Soft-Short / Stress</option>
+              <option value="precursor">Scenario: Pre-Runaway Warning</option>
+              <option value="runaway">Scenario: Critical Thermal Runaway</option>
+            </select>
+            <button id="btn-pause" class="control-btn" type="button">Pause Feed</button>
+            <button id="btn-reset" class="control-btn" type="button">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Tab Navigation -->
+      <nav class="tab-nav" role="tablist" aria-label="Dashboard sections">
+        <button class="tab-btn active" type="button" role="tab" data-tab="live">Live Telemetry</button>
+        <button class="tab-btn" type="button" role="tab" data-tab="diagnostics">Diagnostics &amp; DTW</button>
+        <button class="tab-btn" type="button" role="tab" data-tab="need">Project Need</button>
+        <button class="tab-btn" type="button" role="tab" data-tab="reach">Reach &amp; Impact</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+
+    <!-- ==================== TAB 1: LIVE TELEMETRY ==================== -->
+    <section id="tab-live" class="tab-panel active">
+      <div id="source-banner" class="info-banner">
+        <strong>Thermal Runaway Simulator Active:</strong> Feeding synthetic 12S voltage &amp; 24-NTC telemetry into the dashboard. Use the fault injector below or switch to <strong>Live ESP32 (Wi-Fi)</strong> above to stream real hardware data.
+      </div>
+
+      <!-- Interactive Thermal Runaway Simulator Fault Injector -->
+      <div id="sim-fault-panel" class="sim-panel">
+        <div class="sim-panel-group">
+          <strong>Thermal Runaway Simulator:</strong>
+          <label for="sim-target-ch">Target Cell</label>
+          <select id="sim-target-ch" class="control-select">
+            <option value="0">CH0 (Cell 1)</option>
+            <option value="1">CH1 (Cell 2)</option>
+            <option value="2">CH2 (Cell 3)</option>
+            <option value="3">CH3 (Cell 4)</option>
+            <option value="4" selected>CH4 (Cell 5)</option>
+            <option value="5">CH5 (Cell 6)</option>
+            <option value="6">CH6 (Cell 7)</option>
+            <option value="7">CH7 (Cell 8)</option>
+            <option value="8">CH8 (Cell 9)</option>
+            <option value="9">CH9 (Cell 10)</option>
+            <option value="10">CH10 (Cell 11)</option>
+            <option value="11">CH11 (Cell 12)</option>
+          </select>
+
+          <label for="sim-fault-type">Fault Mode</label>
+          <select id="sim-fault-type" class="control-select">
+            <option value="imbalance">Internal Soft Short</option>
+            <option value="precursor">Pre-Runaway Heating</option>
+            <option value="runaway">Critical Thermal Cascade</option>
+          </select>
+
+          <label for="sim-severity">Severity</label>
+          <input id="sim-severity" type="range" min="0.5" max="2.0" step="0.25" value="1.0" />
+          <span id="sim-severity-val" class="mono">1.0x</span>
+        </div>
+
+        <div class="sim-panel-group">
+          <button id="btn-inject-fault" class="control-btn primary" type="button">Trigger Fault</button>
+          <button id="btn-clear-fault" class="control-btn" type="button">Clear to Normal</button>
+        </div>
+      </div>
+
+      <!-- Top KPI Strip -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Pack Voltage (12S)</span>
+          <span id="kpi-pack-v" class="kpi-value">-- V</span>
+          <span id="kpi-pack-v-sub" class="kpi-meta">--</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Max Temperature</span>
+          <span id="kpi-max-t" class="kpi-value">-- °C</span>
+          <span id="kpi-max-t-sub" class="kpi-meta">--</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Peak dT/dt</span>
+          <span id="kpi-dtdt" class="kpi-value">-- °C/s</span>
+          <span id="kpi-dtdt-sub" class="kpi-meta">--</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Pack Current</span>
+          <span id="kpi-current" class="kpi-value">-- A</span>
+          <span id="kpi-current-sub" class="kpi-meta">--</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Runaway Risk</span>
+          <span id="kpi-risk" class="kpi-value">--%</span>
+          <span id="kpi-risk-sub" class="kpi-meta">--</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">System Status</span>
+          <span id="kpi-status" class="kpi-value">--</span>
+          <span id="kpi-status-sub" class="kpi-meta">--</span>
+        </div>
+      </div>
+
+      <!-- Live Time-Series Charts -->
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Live Temperature Trend</h2>
+            <span class="panel-sub">Max cell vs pack mean (°C) with safety limits</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-live-temp"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Live Cell Voltage Envelope</h2>
+            <span class="panel-sub">Highest vs lowest cell voltage (V)</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-live-volt"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 12-Cell Bar Chart + Live Stream Feed -->
+      <div class="grid-main-side">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">12-Channel Cell Voltage Distribution</h2>
+            <span class="panel-sub">CH0–CH11 across 3x ADS1115 (0x48, 0x49, 0x4A)</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-cell-bars"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Live Dummy Telemetry Feed</h2>
+            <span class="panel-sub">Latest packets (newest on top)</span>
+          </div>
+          <div id="live-feed-list" class="feed-list"></div>
+        </div>
+      </div>
+
+      <!-- 12-Channel Voltage Snapshot Cards -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">12-Channel Voltage Dividers (Bus 0: HW I2C0 — 3x ADS1115)</h2>
+          <span class="panel-sub">CH0–CH11 calibrated cell voltages &amp; status</span>
+        </div>
+        <div id="cell-strip" class="cell-grid"></div>
+      </div>
+
+      <!-- 24-Channel NTC Snapshot Cards -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">24-Channel NTC Thermal Array (Bus 1: HW I2C1 [0–15] + Bus 2: SW I2C [16–23])</h2>
+          <span class="panel-sub">NTC0–NTC23 live temperatures &amp; open/short fault flags</span>
+        </div>
+        <div id="ntc-strip" class="ntc-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: DIAGNOSTICS & DTW ==================== -->
+    <section id="tab-diagnostics" class="tab-panel">
+      <div class="grid-3">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">DTW Template Alignment Distances</h2>
+            <span class="panel-sub">Lower distance = closer trajectory match</span>
+          </div>
+          <div class="chart-wrap short">
+            <canvas id="chart-dtw-dist"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Thermal Runaway Risk Score Trend</h2>
+            <span class="panel-sub">Integrated DTW + ML classifier output (%)</span>
+          </div>
+          <div class="chart-wrap short">
+            <canvas id="chart-risk-trend"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Active Safety Thresholds (config.py)</h2>
+            <span class="panel-sub">Live telemetry vs trigger limits</span>
+          </div>
+
+          <div class="thresh-item">
+            <div class="thresh-head">
+              <span>Max Cell Temperature</span>
+              <strong id="meter-temp-val">--</strong>
+            </div>
+            <div class="thresh-track"><div id="meter-temp-fill" class="thresh-fill ok" style="width: 30%"></div></div>
+          </div>
+
+          <div class="thresh-item">
+            <div class="thresh-head">
+              <span>Temperature Rise Rate (dT/dt)</span>
+              <strong id="meter-dtdt-val">--</strong>
+            </div>
+            <div class="thresh-track"><div id="meter-dtdt-fill" class="thresh-fill ok" style="width: 10%"></div></div>
+          </div>
+
+          <div class="thresh-item">
+            <div class="thresh-head">
+              <span>Cell Voltage Imbalance (ΔV)</span>
+              <strong id="meter-dv-val">--</strong>
+            </div>
+            <div class="thresh-track"><div id="meter-dv-fill" class="thresh-fill ok" style="width: 10%"></div></div>
+          </div>
+
+          <div class="thresh-item">
+            <div class="thresh-head">
+              <span>Composite Runaway Risk</span>
+              <strong id="meter-risk-val">--</strong>
+            </div>
+            <div class="thresh-track"><div id="meter-risk-fill" class="thresh-fill ok" style="width: 5%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full Per-Channel Diagnostic Table -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Channel-Level Diagnostics Table (CH0–CH11)</h2>
+          <span class="panel-sub">Voltage, deviation from pack mean (ΔV), temperature, ΔT, dT/dt, and internal resistance</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Channel</th>
+                <th>ADC Mapping</th>
+                <th>Voltage</th>
+                <th>ΔV vs Mean</th>
+                <th>Temp</th>
+                <th>ΔT vs Mean</th>
+                <th>dT/dt</th>
+                <th>R_int</th>
+                <th>State</th>
+              </tr>
+            </thead>
+            <tbody id="diag-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PROJECT NEED ==================== -->
+    <section id="tab-need" class="tab-panel">
+      <div class="kpi-grid-4">
+        <div class="kpi-card">
+          <span class="kpi-label">Conventional BMS Warning</span>
+          <span class="kpi-value">~1–2 min</span>
+          <span class="kpi-meta">Static threshold trips near 65–80 °C</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Our Early Precursor Target</span>
+          <span class="kpi-value">5–8 min</span>
+          <span class="kpi-meta">Catches ΔT divergence &amp; voltage sag early</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">LCO Self-Heating Window</span>
+          <span class="kpi-value">&lt; 150 °C</span>
+          <span class="kpi-meta">Unstoppable once exothermic cascade starts</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Key Research Gap</span>
+          <span class="kpi-value">Edge MCU</span>
+          <span class="kpi-meta">Most ML models require GPU/cloud servers</span>
+        </div>
+      </div>
+
+      <!-- Need Charts -->
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Why Early Detection Matters: Lead-Time Comparison</h2>
+            <span class="panel-sub">Illustrative thermal runaway trajectory (fault cell vs pack mean)</span>
+          </div>
+          <div class="chart-wrap tall">
+            <canvas id="chart-need-leadtime"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Warning Lead Time &amp; Evacuation Margin by Approach</h2>
+            <span class="panel-sub">Minutes of usable warning prior to critical runaway onset</span>
+          </div>
+          <div class="chart-wrap tall">
+            <canvas id="chart-need-compare"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-main-side">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Existing Solutions vs. Our Edge Early-Warning System</h2>
+            <span class="panel-sub">Why standard BMS and lab-grade systems leave a safety gap</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Approach</th>
+                  <th>Detection Signal</th>
+                  <th>Lead Time</th>
+                  <th>Hardware / Compute</th>
+                  <th>Limitation</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Threshold BMS</strong></td>
+                  <td>Fixed T &gt; 65 °C / V cutoff</td>
+                  <td>~1–2 min</td>
+                  <td>Basic MCU</td>
+                  <td>Alerts too late during fast self-heating</td>
+                </tr>
+                <tr>
+                  <td><strong>Lab Gas / IR Sensors</strong></td>
+                  <td>Vent gas, acoustic, IR</td>
+                  <td>5–7 min</td>
+                  <td>Specialized lab gear</td>
+                  <td>Costly, bulky, unsuitable for budget EVs</td>
+                </tr>
+                <tr>
+                  <td><strong>Cloud / GPU Deep ML</strong></td>
+                  <td>Multi-feature deep nets</td>
+                  <td>5–8 min</td>
+                  <td>Server GPU / 4G link</td>
+                  <td>Fails offline; high latency &amp; recurring cost</td>
+                </tr>
+                <tr>
+                  <td><strong>Our Edge DTW System</strong></td>
+                  <td>V, T, ΔT, dT/dt + DTW</td>
+                  <td><strong>5–8 min</strong></td>
+                  <td><strong>ESP32 + ADS1115 + NTC</strong></td>
+                  <td>Calibrated dividers trade ~mV floor for low cost</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Primary Triggers of EV Battery Fires</h2>
+            <span class="panel-sub">Illustrative failure mode distribution</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-need-causes"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Escalation Stages -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Thermal Runaway Progression &amp; Intervention Window</h2>
+          <span class="panel-sub">Our pipeline targets Stages 1–2 before irreversible Stage 3 exothermic cascade</span>
+        </div>
+        <div class="stage-grid">
+          <div class="stage-card s-ok">
+            <div class="stage-title">0. Normal Operation</div>
+            <div class="stage-range">25–45 °C | dT/dt &lt; 0.2 °C/s</div>
+            <div class="stage-desc">Balanced cell voltages and tight cell-to-cell ΔT across the pack.</div>
+          </div>
+          <div class="stage-card s-warn">
+            <div class="stage-title">1. Precursor / Thermal Stress</div>
+            <div class="stage-range">45–65 °C | ΔT &amp; ΔV diverge</div>
+            <div class="stage-desc">Soft internal short or contact heating causes one cell to drift from pack mean. <strong>DTW detects here.</strong></div>
+          </div>
+          <div class="stage-card s-orange">
+            <div class="stage-title">2. Pre-Runaway Warning</div>
+            <div class="stage-range">65–120 °C | dT/dt ≥ 1.0 °C/s</div>
+            <div class="stage-desc">SEI layer breakdown and accelerating self-heating. Critical window to cut load and alert occupants.</div>
+          </div>
+          <div class="stage-card s-danger">
+            <div class="stage-title">3. Critical Thermal Runaway</div>
+            <div class="stage-range">&gt; 150 °C | dT/dt ≥ 3.0 °C/s</div>
+            <div class="stage-desc">Separator melt, venting, and rapid propagation to neighboring cells. Too late for passive recovery.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: REACH & IMPACT ==================== -->
+    <section id="tab-reach" class="tab-panel">
+      <div class="kpi-grid-4">
+        <div class="kpi-card">
+          <span class="kpi-label">Prototype BOM Cost</span>
+          <span class="kpi-value">~$18</span>
+          <span class="kpi-meta">ESP32 + 3x ADS1115 + NTCs + dividers</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Edge Inference Latency</span>
+          <span class="kpi-value">&lt; 50 ms</span>
+          <span class="kpi-meta">Runs 100% locally with zero cloud dependency</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">DTW Dataset Expansion</span>
+          <span class="kpi-value">3x – 5x</span>
+          <span class="kpi-meta">Trained on NREL / NASA / CALCE failure logs</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Scalable Architecture</span>
+          <span class="kpi-value">6S – 12S+</span>
+          <span class="kpi-meta">Modular I2C sensing for scooters to BESS</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Target Deployment Reach Across Mobility &amp; Storage</h2>
+            <span class="panel-sub">Suitability &amp; cost-impact fit across EV / battery sectors</span>
+          </div>
+          <div class="chart-wrap tall">
+            <canvas id="chart-reach-sectors"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Monitoring Hardware Cost Comparison (USD)</h2>
+            <span class="panel-sub">Enabling early thermal warning on mass-market light EVs</span>
+          </div>
+          <div class="chart-wrap tall">
+            <canvas id="chart-reach-cost"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">On-Device Edge MCU Resource Footprint</h2>
+            <span class="panel-sub">Fits comfortably inside a low-cost ESP32 DevKit</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-reach-edge"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Validation &amp; Practical Impact Summary</h2>
+            <span class="panel-sub">How the pipeline bridges lab datasets and field hardware</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Dimension</th>
+                  <th>Implementation in This Project</th>
+                  <th>Impact</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Data Scarcity</strong></td>
+                  <td>DTW Time-Warping Expander (3x–5x)</td>
+                  <td>Generalizes rare thermal-failure curves</td>
+                </tr>
+                <tr>
+                  <td><strong>Cross-Chemistry</strong></td>
+                  <td>NREL / NASA / CALCE logs + LCO bench</td>
+                  <td>Validates precursors across NMC, LFP, LCO</td>
+                </tr>
+                <tr>
+                  <td><strong>Hardware Cost</strong></td>
+                  <td>Calibrated dividers + ADS1115 + NTC</td>
+                  <td>Brings early warning to 2W / 3W fleets</td>
+                </tr>
+                <tr>
+                  <td><strong>Sensor Safety</strong></td>
+                  <td>Open/short/floating fault diagnostics</td>
+                  <td>Separates wiring faults from real fires</td>
+                </tr>
+                <tr>
+                  <td><strong>Offline Autonomy</strong></td>
+                  <td>Zero cloud or GPU needed at runtime</td>
+                  <td>Works in basements, tunnels, rural areas</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      EV Battery Thermal Runaway Detection Project • Flat Engineering Dashboard (Simulated Dummy Telemetry Only)
+    </div>
+  </main>
+
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
