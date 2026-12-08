@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Proactive Battery Thermal Runaway Early Detection — Technical Report (2026)</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 18mm 17mm 19mm 17mm;
+      @top-left {
+        content: "Proactive Battery Thermal Runaway Early Detection";
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 7.8pt;
+        color: #64748b;
+        border-bottom: 0.5pt solid #cbd5e1;
+        padding-bottom: 3pt;
+        vertical-align: bottom;
+      }
+      @top-right {
+        content: "TRL 4 Technical Report (2026)";
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 7.8pt;
+        color: #64748b;
+        border-bottom: 0.5pt solid #cbd5e1;
+        padding-bottom: 3pt;
+        white-space: nowrap;
+        vertical-align: bottom;
+      }
+      @bottom-left {
+        content: "Department of ECE • PSG Institute of Technology and Applied Research";
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 7.8pt;
+        color: #64748b;
+        border-top: 0.5pt solid #cbd5e1;
+        padding-top: 4pt;
+        vertical-align: top;
+      }
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 7.8pt;
+        font-weight: 600;
+        color: #334155;
+        border-top: 0.5pt solid #cbd5e1;
+        padding-top: 4pt;
+        white-space: nowrap;
+        vertical-align: top;
+      }
+    }
+
+    @page :first {
+      @top-left { content: none; border: none; }
+      @top-right { content: none; border: none; }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Cambria", "Georgia", "Times New Roman", serif;
+      color: #111827;
+      background: #ffffff;
+      font-size: 10pt;
+      line-height: 1.48;
+    }
+
+    @media screen {
+      body {
+        max-width: 174mm;
+        margin: 18px auto;
+        padding: 16px;
+      }
+    }
+
+    /* Formal Title Header */
+    .doc-header {
+      text-align: center;
+      padding-bottom: 12pt;
+      border-bottom: 1.8pt solid #0f2942;
+      margin-bottom: 14pt;
+    }
+
+    .doc-inst {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 8.5pt;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #334155;
+      margin-bottom: 6pt;
+    }
+
+    .doc-title {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 19pt;
+      font-weight: 800;
+      color: #0f2942;
+      margin: 0 0 5pt 0;
+      line-height: 1.2;
+    }
+
+    .doc-subtitle {
+      font-size: 10.5pt;
+      font-style: italic;
+      color: #334155;
+      margin: 0;
+    }
+
+    /* Metadata Table (Formal Booktabs, no UI boxes) */
+    .meta-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 14pt;
+      font-size: 9pt;
+    }
+
+    .meta-table td {
+      padding: 4.5pt 6pt;
+      border-bottom: 0.5pt solid #e2e8f0;
+      vertical-align: top;
+    }
+
+    .meta-table tr:last-child td {
+      border-bottom: 1pt solid #0f2942;
+    }
+
+    .meta-key {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-weight: 700;
+      font-size: 8.4pt;
+      color: #0f2942;
+      width: 24%;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    /* Abstract block */
+    .abstract {
+      margin: 12pt 0 14pt 0;
+      padding: 8pt 12pt;
+      border-left: 2.5pt solid #0f2942;
+      background: #f8fafc;
+      font-size: 9.5pt;
+    }
+
+    .abstract-title {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 8.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #0f2942;
+      margin-bottom: 3pt;
+    }
+
+    /* Section Headings */
+    h2 {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 12.2pt;
+      font-weight: 700;
+      color: #0f2942;
+      margin: 16pt 0 6pt 0;
+      padding-bottom: 3pt;
+      border-bottom: 1pt solid #0f2942;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+
+    h3 {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 10pt;
+      font-weight: 700;
+      color: #1e3a5f;
+      margin: 11pt 0 4pt 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+
+    p {
+      margin: 0 0 7pt 0;
+      text-align: justify;
+    }
+
+    ul, ol {
+      margin: 0 0 8pt 0;
+      padding-left: 16pt;
+    }
+
+    li {
+      margin-bottom: 3pt;
+    }
+
+    /* Figures — Pure Clean Publication Style (No Card Borders) */
+    figure {
+      margin: 10pt 0 12pt 0;
+      padding: 0;
+      text-align: center;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    figure img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    figcaption {
+      margin-top: 5pt;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 8.3pt;
+      color: #334155;
+      text-align: left;
+      line-height: 1.38;
+    }
+
+    figcaption strong {
+      color: #0f2942;
+    }
+
+    /* Side-by-side Figures */
+    .fig-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12pt;
+      margin: 10pt 0 12pt 0;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .fig-row figure {
+      margin: 0;
+    }
+
+    /* Academic Booktabs Tables */
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8pt 0 12pt 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 8.4pt;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    table.data-table caption {
+      caption-side: top;
+      text-align: left;
+      font-size: 8.6pt;
+      font-weight: 700;
+      color: #0f2942;
+      margin-bottom: 4pt;
+    }
+
+    table.data-table thead th {
+      text-align: left;
+      padding: 5pt 6pt;
+      border-top: 1.4pt solid #0f2942;
+      border-bottom: 0.9pt solid #0f2942;
+      color: #0f2942;
+      font-weight: 700;
+      font-size: 8pt;
+      background: transparent;
+    }
+
+    table.data-table tbody td {
+      padding: 4.8pt 6pt;
+      border-bottom: 0.4pt solid #e2e8f0;
+      vertical-align: top;
+      color: #1e293b;
+    }
+
+    table.data-table tbody tr:last-child td {
+      border-bottom: 1.4pt solid #0f2942;
+    }
+
+    table.data-table tbody tr.highlight td {
+      background: #f1f5f9;
+      font-weight: 600;
+    }
+
+    .mono {
+      font-family: "Cascadia Mono", Consolas, monospace;
+      font-size: 8pt;
+    }
+
+    /* Key Specifications Inline Strip (clean typographic rule, not web cards) */
+    .spec-strip {
+      display: flex;
+      justify-content: space-between;
+      border-top: 1pt solid #cbd5e1;
+      border-bottom: 1pt solid #cbd5e1;
+      padding: 7pt 4pt;
+      margin: 10pt 0 12pt 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .spec-item {
+      text-align: center;
+      flex: 1;
+      border-right: 0.6pt solid #cbd5e1;
+      padding: 0 6pt;
+    }
+
+    .spec-item:last-child {
+      border-right: none;
+    }
+
+    .spec-val {
+      font-family: "Cascadia Mono", Consolas, monospace;
+      font-size: 13pt;
+      font-weight: 700;
+      color: #0f2942;
+    }
+
+    .spec-lbl {
+      font-size: 7.5pt;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-top: 1pt;
+    }
+
+    /* References */
+    ol.refs {
+      font-size: 8.6pt;
+      line-height: 1.44;
+      padding-left: 16pt;
+    }
+
+    ol.refs li {
+      margin-bottom: 5.5pt;
+      text-align: left;
+    }
+
+    .doi {
+      font-family: "Cascadia Mono", Consolas, monospace;
+      font-size: 7.8pt;
+      color: #1d4ed8;
+    }
+
+    .page-break {
+      page-break-before: always;
+      break-before: page;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== FORMAL REPORT HEADER ==================== -->
+  <div class="doc-header">
+    <div class="doc-inst">PSG Institute of Technology and Applied Research • Department of ECE</div>
+    <h1 class="doc-title">Proactive Battery Thermal Runaway Early Detection</h1>
+    <p class="doc-subtitle">Edge-Deployable Multi-Sensor Precursor Sensing, Dynamic Time Warping &amp; Lightweight ML Framework</p>
+  </div>
+
+  <!-- Formal Project Metadata Table -->
+  <table class="meta-table">
+    <tr>
+      <td class="meta-key">Year &amp; Readiness</td>
+      <td><strong>2026</strong> &nbsp;|&nbsp; <strong>TRL 4</strong> (Component &amp; Breadboard Validation in Laboratory Bench Environment)</td>
+    </tr>
+    <tr>
+      <td class="meta-key">Targeted Industry</td>
+      <td>Electric two- and three-wheelers (e-2W/3W), battery pack makers, battery swapping operators, and stationary energy storage systems (ESS).</td>
+    </tr>
+    <tr>
+      <td class="meta-key">Project Team</td>
+      <td>
+        <strong>Naren.V</strong> (<span class="mono">715525106075</span>) &nbsp;•&nbsp;
+        <strong>Pratyush.S</strong> (<span class="mono">715525106087</span>) &nbsp;•&nbsp;
+        <strong>Prithiv. SJ</strong> (<span class="mono">715525106088</span>) &nbsp;•&nbsp;
+        <strong>Niranjan B</strong> (<span class="mono">715525106077</span>)
+      </td>
+    </tr>
+    <tr>
+      <td class="meta-key">Faculty Guides</td>
+      <td>
+        <strong>Dr. M. Sowmiya</strong>, Assistant Professor (Senior Grade) — <span class="mono">sowmiya@psgitech.ac.in</span> (ML Guide)<br/>
+        <strong>Ms. N. Susithra</strong>, Assistant Professor (Senior Grade) — <span class="mono">susithra@psgitech.ac.in</span>
+      </td>
+    </tr>
+  </table>
+
+  <!-- Concise Abstract -->
+  <div class="abstract">
+    <div class="abstract-title">Executive Summary</div>
+    Conventional Battery Management Systems (BMS) rely on fixed temperature or voltage cutoffs (e.g., <em>T &gt; 65 °C</em>) that trigger only seconds before irreversible venting. Cloud-based analytics and gas-sensor suites bridge this gap for premium systems but remain cost- and connectivity-prohibitive for mass-market e-2W/3W packs and swapping fleets. This work presents a <strong>~$18 TRL-4 edge early-warning architecture</strong> combining 16-bit multi-cell voltage/NTC acquisition (3× ADS1115 + calibrated 330 kΩ/10 kΩ dividers), sensor-fault separation, Dynamic Time Warping (DTW) trajectory alignment, and lightweight on-device classification running in under <strong>50 ms</strong> with zero cloud dependency.
+  </div>
+
+  <!-- Key Metric Strip -->
+  <div class="spec-strip">
+    <div class="spec-item">
+      <div class="spec-val">5–8 min</div>
+      <div class="spec-lbl">Precursor Lead-Time Target</div>
+    </div>
+    <div class="spec-item">
+      <div class="spec-val">~$18</div>
+      <div class="spec-lbl">TRL-4 Prototype BOM</div>
+    </div>
+    <div class="spec-item">
+      <div class="spec-val">&lt; 50 ms</div>
+      <div class="spec-lbl">On-Device MCU Latency</div>
+    </div>
+    <div class="spec-item">
+      <div class="spec-val">6S – 12S</div>
+      <div class="spec-lbl">Calibrated Cell Coverage</div>
+    </div>
+    <div class="spec-item">
+      <div class="spec-val">0%</div>
+      <div class="spec-lbl">Cloud Dependency</div>
+    </div>
+  </div>
+
+  <!-- ==================== SECTION 1: PROBLEM & NEED ==================== -->
+  <h2>1. Problem Statement &amp; Safety Need</h2>
+  <p>
+    Thermal runaway in lithium-ion packs is a self-accelerating exothermic chain reaction initiated by internal micro-shorts, overcharging, contact heating, or mechanical abuse [1]. Because external casing temperature lags behind internal core self-heating, static BMS thresholds react too late to prevent venting and cell-to-cell propagation.
+  </p>
+
+  <figure>
+    <img src="assets/fig1_leadtime.png" alt="Thermal Runaway Lead-Time Comparison" style="max-height: 62mm;" />
+    <figcaption><strong>Fig. 1.</strong> Illustrative LCO/NMC thermal runaway trajectory comparing fixed-threshold BMS cutoffs against our Edge DTW + ΔT precursor detector, demonstrating ~6 minutes of gained intervention margin before 150 °C runaway onset.</figcaption>
+  </figure>
+
+  <div class="fig-row">
+    <figure>
+      <img src="assets/fig2_fire_triggers.png" alt="Primary Triggers of EV Battery Fires" />
+      <figcaption><strong>Fig. 2.</strong> Primary failure triggers behind field EV battery thermal events. Internal shorts, overcharge, and localized heating emit detectable V/T precursors prior to venting.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/fig3_method_compare.png" alt="Warning Lead Time Comparison" />
+      <figcaption><strong>Fig. 3.</strong> Warning lead time and usable evacuation margin across detection approaches. Edge DTW matches cloud/lab lead times without connectivity overhead or gas-sensor cost.</figcaption>
+    </figure>
+  </div>
+
+  <table class="data-table">
+    <caption>Table 1. Four-Stage Thermal Runaway Progression and Targeted Early-Detection Window</caption>
+    <thead>
+      <tr>
+        <th style="width:18%;">Stage</th>
+        <th style="width:22%;">Thermal / Rate Regime</th>
+        <th style="width:36%;">Physical Mechanism</th>
+        <th style="width:24%;">System Response</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>0. Normal</strong></td>
+        <td class="mono">25–45 °C | dT/dt &lt; 0.2 °C/s</td>
+        <td>Balanced cell voltages, tight cell-to-pack ΔT, stable R<sub>int</sub>.</td>
+        <td>Baseline health logging</td>
+      </tr>
+      <tr class="highlight">
+        <td><strong>1. Thermal Stress</strong></td>
+        <td class="mono">45–65 °C | ΔT &amp; ΔV diverge</td>
+        <td>Micro-short or contact resistance heats one cell above pack mean.</td>
+        <td><strong>DTW precursor alert triggered</strong></td>
+      </tr>
+      <tr>
+        <td><strong>2. Pre-Runaway</strong></td>
+        <td class="mono">65–120 °C | dT/dt ≥ 1.0 °C/s</td>
+        <td>SEI layer decomposition and accelerating self-heating.</td>
+        <td>Load shedding &amp; urgent alarm</td>
+      </tr>
+      <tr>
+        <td><strong>3. Runaway</strong></td>
+        <td class="mono">&gt; 150 °C | dT/dt ≥ 3.0 °C/s</td>
+        <td>Separator melt, flammable off-gas venting, cascading fire.</td>
+        <td>Contactor trip / evacuation</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ==================== SECTION 2: FIELD EVIDENCE & STANDARDS ==================== -->
+  <h2>2. Field Incident Evidence, Standards &amp; Competitive Gap</h2>
+  <p>
+    Investigation reports across India's e-2W sector and global stationary energy storage installations confirm that measurable electrical and thermal precursors frequently exist in pack logs prior to ignition, yet low-cost packs lack autonomous mechanisms to detect cell divergence and isolate faults.
+  </p>
+
+  <table class="data-table">
+    <caption>Table 2. Documented Real-World Incidents Highlighting Precursor Signals and BMS Gaps</caption>
+    <thead>
+      <tr>
+        <th style="width:22%;">Incident</th>
+        <th style="width:13%;">Domain</th>
+        <th style="width:39%;">Documented Investigation Finding</th>
+        <th style="width:26%;">Engineering Takeaway</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Indian e-2W Fires (2022)</strong><br/>DRDO / Govt. Panel</td>
+        <td>e-2W India</td>
+        <td>Committee cited lack of cell-overheating identification/isolation, weak BMS logic, and lower-grade materials.</td>
+        <td>Direct justification for low-cost e-2W/3W anomaly monitoring.</td>
+      </tr>
+      <tr>
+        <td><strong>Gimhae ESS Fire</strong><br/>South Korea</td>
+        <td>BESS</td>
+        <td>Investigation panel found cell-voltage deviation trending upward for <strong>6 months</strong> prior to ignition.</td>
+        <td>Strongest match for relative cell-to-pack drift detection (ΔV / DTW).</td>
+      </tr>
+      <tr>
+        <td><strong>Chevy Bolt Recall</strong><br/>~141,000 EVs</td>
+        <td>4W EV</td>
+        <td>Torn anode tab + folded separator defects; OEM deployed continuous on-board diagnostic software to warn drivers.</td>
+        <td>Confirms viability of V/I/T software anomaly detection.</td>
+      </tr>
+      <tr>
+        <td><strong>McMicken BESS (2019)</strong><br/>DNV GL Report [8]</td>
+        <td>BESS</td>
+        <td>0.24 V cell-pair drop preceded rapid voltage collapse &amp; heating within seconds; clean agent failed to stop off-gassing.</td>
+        <td>Honest boundary case: fast shorts buy response time, not cell saves.</td>
+      </tr>
+      <tr>
+        <td><strong>Victorian Big Battery</strong><br/>Australia (2021)</td>
+        <td>BESS</td>
+        <td>Short circuits escalated while the main unit was switched off and primary fault protections were inactive.</td>
+        <td>Supports an independent, always-powered low-drain edge monitor.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Regulatory Alignment &amp; Competitive Differentiation</h3>
+  <ul>
+    <li><strong>India AIS-156 (Amendment 3) &amp; IS 17855 [9]:</strong> Mandates microprocessor BMS, ≥4 distributed thermal sensors, audio-visual thermal warning (≥60 °C), and persistent data logging for L-category e-2W/3W vehicles.</li>
+    <li><strong>India Battery Aadhaar (BPAN):</strong> Introduces a 21-character digital battery passport requiring lifetime thermal-event traceability — our on-board flash log serves as a native data feed.</li>
+    <li><strong>China GB 38031-2025 [10]:</strong> Raises traction battery requirements to 2-hour "No Fire, No Explosion" containment and post-300 fast-charge safety validation, reinforcing software diagnostics atop passive barriers.</li>
+  </ul>
+
+  <table class="data-table">
+    <caption>Table 3. Comparison of Existing Thermal Safety Approaches vs. Proposed Edge System</caption>
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th>Representative Systems</th>
+        <th>Sensing &amp; Compute</th>
+        <th>Key Limitation</th>
+        <th>Our Advantage</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Threshold BMS</td>
+        <td>Standard e-2W BMS</td>
+        <td>Fixed V/T limits on MCU</td>
+        <td>Late warning (~1–2 min)</td>
+        <td>Trajectory + relative ΔT/ΔV early warning</td>
+      </tr>
+      <tr>
+        <td>Cloud Analytics</td>
+        <td>ACCURE, TWAICE</td>
+        <td>4G telemetry + Cloud ML</td>
+        <td>Connectivity &amp; SaaS fees</td>
+        <td>100% offline edge execution (&lt;50 ms)</td>
+      </tr>
+      <tr>
+        <td>Off-Gas Sensors</td>
+        <td>Honeywell Li-ion Tamer</td>
+        <td>Dedicated H<sub>2</sub>/VOC sensors</td>
+        <td>Added BOM &amp; enclosure</td>
+        <td>Uses standard V/I/T signals already in packs</td>
+      </tr>
+      <tr class="highlight">
+        <td><strong>Proposed (TRL 4)</strong></td>
+        <td><strong>Edge DTW + ML Layer</strong></td>
+        <td><strong>ESP32 + 3× ADS1115 + NTC</strong></td>
+        <td><strong>Bench-scale validation</strong></td>
+        <td><strong>~$18 BOM, health-aware, sensor-fault filter</strong></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ==================== SECTION 3: SYSTEM ARCHITECTURE ==================== -->
+  <h2>3. System Architecture &amp; Precision Calibration</h2>
+  <p>
+    The TRL-4 architecture integrates a 12-channel 16-bit I²C acquisition matrix (three ADS1115 ADCs at addresses <span class="mono">0x48</span>, <span class="mono">0x49</span>, <span class="mono">0x4A</span>), calibrated 330 kΩ/10 kΩ voltage dividers, a TL431-referenced NTC thermal array, and a layered edge firmware pipeline that separates sensor hardware faults from genuine electrochemical anomalies.
+  </p>
+
+  <!-- Crisp Formal Engineering Block Diagram (IEEE Schematic Style) -->
+  <figure>
+    <svg viewBox="0 0 740 218" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" style="font-family:'Segoe UI',Arial,sans-serif;">
+      <defs>
+        <marker id="arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f2942"/>
+        </marker>
+      </defs>
+
+      <!-- Layer 1: Sensing Frontend -->
+      <rect x="8" y="8" width="224" height="42" fill="#ffffff" stroke="#0f2942" stroke-width="1.2"/>
+      <text x="120" y="25" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f2942">12S Cell Voltage Dividers</text>
+      <text x="120" y="39" text-anchor="middle" font-size="8" fill="#334155">330 kΩ / 10 kΩ (34×) + 100 nF RC Filter</text>
+
+      <rect x="258" y="8" width="224" height="42" fill="#ffffff" stroke="#0f2942" stroke-width="1.2"/>
+      <text x="370" y="25" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f2942">Distributed NTC Thermal Array</text>
+      <text x="370" y="39" text-anchor="middle" font-size="8" fill="#334155">10 kΩ 1% NTC (B=3950) + TL431 2.495 V Ref</text>
+
+      <rect x="508" y="8" width="224" height="42" fill="#ffffff" stroke="#0f2942" stroke-width="1.2"/>
+      <text x="620" y="25" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f2942">Pack Current Sensing</text>
+      <text x="620" y="39" text-anchor="middle" font-size="8" fill="#334155">Bench ACS712 / Product INA228 Low-Side Shunt</text>
+
+      <line x1="120" y1="50" x2="120" y2="68" stroke="#0f2942" stroke-width="1.2" marker-end="url(#arw)"/>
+      <line x1="370" y1="50" x2="370" y2="68" stroke="#0f2942" stroke-width="1.2" marker-end="url(#arw)"/>
+      <line x1="620" y1="50" x2="620" y2="68" stroke="#0f2942" stroke-width="1.2" marker-end="url(#arw)"/>
+
+      <!-- Layer 2: ADC Acquisition -->
+      <rect x="8" y="70" width="724" height="36" fill="#f8fafc" stroke="#0f2942" stroke-width="1.2"/>
+      <text x="370" y="85" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f2942">16-Bit I²C Acquisition Matrix — 3× ADS1115 (0x48, 0x49, 0x4A) @ ±2.048 V PGA, 64 SPS</text>
+      <text x="370" y="98" text-anchor="middle" font-size="8" fill="#334155">Automated Per-Channel Gain &amp; Zero-Offset Calibration Stored in Non-Volatile ESP32 Flash (NVS)</text>
+
+      <line x1="370" y1="106" x2="370" y2="122" stroke="#0f2942" stroke-width="1.2" marker-end="url(#arw)"/>
+
+      <!-- Layer 3: Edge Processing Pipeline -->
+      <rect x="8" y="124" width="724" height="50" fill="#ffffff" stroke="#0f2942" stroke-width="1" stroke-dasharray="4 3"/>
+      <text x="16" y="136" font-size="7.5" font-weight="700" fill="#334155">EDGE MCU PROCESSING PIPELINE (ESP32 / STM32G4 TARGET — DETERMINISTIC &lt; 50 ms CYCLE)</text>
+
+      <rect x="18" y="142" width="162" height="26" fill="#f8fafc" stroke="#0f2942" stroke-width="1"/>
+      <text x="99" y="153" text-anchor="middle" font-size="8.2" font-weight="700" fill="#0f2942">1. Plausibility Layer</text>
+      <text x="99" y="163" text-anchor="middle" font-size="7.2" fill="#475569">Open/Short/Floating Filter</text>
+      <line x1="180" y1="155" x2="196" y2="155" stroke="#0f2942" stroke-width="1.1" marker-end="url(#arw)"/>
+
+      <rect x="198" y="142" width="162" height="26" fill="#f8fafc" stroke="#0f2942" stroke-width="1"/>
+      <text x="279" y="153" text-anchor="middle" font-size="8.2" font-weight="700" fill="#0f2942">2. Feature Extraction</text>
+      <text x="279" y="163" text-anchor="middle" font-size="7.2" fill="#475569">V, T, ΔV, ΔT, dV/dt, dT/dt</text>
+      <line x1="360" y1="155" x2="376" y2="155" stroke="#0f2942" stroke-width="1.1" marker-end="url(#arw)"/>
+
+      <rect x="378" y="142" width="166" height="26" fill="#f8fafc" stroke="#0f2942" stroke-width="1"/>
+      <text x="461" y="153" text-anchor="middle" font-size="8.2" font-weight="700" fill="#0f2942">3. DTW + ML Classifier</text>
+      <text x="461" y="163" text-anchor="middle" font-size="7.2" fill="#475569">Trajectory Align + RF Model</text>
+      <line x1="544" y1="155" x2="560" y2="155" stroke="#0f2942" stroke-width="1.1" marker-end="url(#arw)"/>
+
+      <rect x="562" y="142" width="160" height="26" fill="#f8fafc" stroke="#0f2942" stroke-width="1"/>
+      <text x="642" y="153" text-anchor="middle" font-size="8.2" font-weight="700" fill="#0f2942">4. Risk &amp; Rule Fusion</text>
+      <text x="642" y="163" text-anchor="middle" font-size="7.2" fill="#475569">Debounced States + Est. TTR</text>
+
+      <!-- Layer 4: Outputs -->
+      <line x1="100" y1="174" x2="100" y2="188" stroke="#0f2942" stroke-width="1.1" marker-end="url(#arw)"/>
+      <line x1="280" y1="174" x2="280" y2="188" stroke="#0f2942" stroke-width="1.1" marker-end="url(#arw)"/>
+      <line x1="460" y1="174" x2="460" y2="188" stroke="#0f2942" stroke-width="1.1" marker-end="url(#arw)"/>
+      <line x1="640" y1="174" x2="640" y2="188" stroke="#0f2942" stroke-width="1.1" marker-end="url(#arw)"/>
+
+      <rect x="20"  y="190" width="160" height="22" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+      <text x="100" y="204" text-anchor="middle" font-size="8" font-weight="700" fill="#0f2942">Live Monitoring Dashboard</text>
+
+      <rect x="200" y="190" width="160" height="22" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+      <text x="280" y="204" text-anchor="middle" font-size="8" font-weight="700" fill="#0f2942">Audio / Visual Local Alarm</text>
+
+      <rect x="380" y="190" width="160" height="22" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+      <text x="460" y="204" text-anchor="middle" font-size="8" font-weight="700" fill="#0f2942">Listen-Only CAN / Relay</text>
+
+      <rect x="560" y="190" width="160" height="22" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+      <text x="640" y="204" text-anchor="middle" font-size="8" font-weight="700" fill="#0f2942">Black-Box Flash (BPAN)</text>
+    </svg>
+    <figcaption><strong>Fig. 4.</strong> End-to-end hardware acquisition and on-device edge diagnostic block diagram. Deterministic safety thresholds execute in parallel with ML advisory scoring to guarantee fail-safe operation.</figcaption>
+  </figure>
+
+  <h3>Per-Channel Divider Calibration &amp; Sensor-Fault Separation</h3>
+  <p>
+    Resistor tolerance (5% parts yield ±7–10% ratio variance) and ADS1115 input-impedance loading (~6 MΩ at ±2.048 V PGA) introduce systematic errors across high-voltage series taps. Our firmware performs an automated two-point per-channel linear fit (0 V idle baseline + multimeter DC reference stored in NVS flash), suppressing channel ratio error below 0.25% while flagging open NTCs, shorted lines, and floating ADC pins before classification.
+  </p>
+
+  <figure>
+    <img src="assets/fig4_calibration.png" alt="Per-Channel Calibration Impact" style="max-height: 62mm;" />
+    <figcaption><strong>Fig. 5.</strong> Per-channel calibration impact across the assembled 12-channel 330 kΩ / 10 kΩ divider matrix, reducing worst-case divider tolerance and ADC loading error from ±5–7% down to &lt;0.25%.</figcaption>
+  </figure>
+
+  <!-- ==================== SECTION 4: MULTI-MODAL DETECTION & DTW ==================== -->
+  <h2>4. Multi-Modal Precursor Detection &amp; DTW Analysis</h2>
+  <p>
+    Because real thermal runaway datasets are scarce and span diverse cell chemistries (NMC, LFP, LCO), the training pipeline ingests public abuse repositories (NREL Battery Failure Databank [2], NASA PCoE [7], and CALCE), applies <strong>3×–5× Dynamic Time Warping (DTW)</strong> non-linear time-series expansion, and extracts both physical derivatives and DTW template alignment distances for Random Forest classification.
+  </p>
+
+  <figure>
+    <img src="assets/fig5_multimodal.png" alt="Simulated 12S Multi-Modal Precursor Detection" style="max-height: 76mm;" />
+    <figcaption><strong>Fig. 6.</strong> Simulated 12S bench soft-short fault on Cell 4 (CH4). Localized voltage depression (ΔV) and thermal divergence (ΔT) trigger an early Pre-Runaway Warning while pack-average temperature remains near baseline.</figcaption>
+  </figure>
+
+  <figure>
+    <img src="assets/fig6_dtw_states.png" alt="DTW Feature Separation Across States" style="max-height: 52mm;" />
+    <figcaption><strong>Fig. 7.</strong> DTW trajectory alignment distances against Normal, Stress, and Runaway reference templates across all four classification states (lower distance indicates closer temporal trajectory match).</figcaption>
+  </figure>
+
+  <table class="data-table">
+    <caption>Table 4. Engineered Feature Vector and Physical Safety Thresholds (Unified Software Specification)</caption>
+    <thead>
+      <tr>
+        <th style="width:24%;">Feature / Parameter</th>
+        <th style="width:48%;">Variables / Threshold Limits</th>
+        <th style="width:28%;">Diagnostic Function</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Core Physics Features (6)</strong></td>
+        <td class="mono">voltage, current, temperature, dT_dt, dV_dt, internal_resistance</td>
+        <td>Captures instantaneous electro-thermal state</td>
+      </tr>
+      <tr>
+        <td><strong>DTW Alignment Features (5)</strong></td>
+        <td class="mono">dtw_runaway_dist, dtw_stress_dist, dtw_normal_dist, warp_cost, path_ratio</td>
+        <td>Quantifies temporal trajectory similarity</td>
+      </tr>
+      <tr>
+        <td><strong>Thermal &amp; Rate Thresholds</strong></td>
+        <td class="mono">T_safe = 55.0 °C | T_stress = 65.0 °C | dT/dt_warn = 1.0 °C/s | dT/dt_crit = 3.0 °C/s</td>
+        <td>Deterministic fail-safe escalation rules</td>
+      </tr>
+      <tr>
+        <td><strong>Voltage Safety Bounds</strong></td>
+        <td class="mono">V_min = 2.50 V (over-discharge) | V_max = 4.35 V (overcharge breakdown)</td>
+        <td>Cell-level voltage boundary protection</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ==================== SECTION 5: REACH, EFFICIENCY & ROADMAP ==================== -->
+  <h2>5. Industry Reach, Edge Footprint &amp; Scaling Roadmap</h2>
+  <p>
+    Eliminating cloud dependence and expensive off-gas hardware reduces the per-pack sensing BOM to ~$18 at prototype scale, unlocking proactive safety monitoring for cost-sensitive electric two- and three-wheelers, battery swapping stations, pack assemblers, and stationary energy storage systems.
+  </p>
+
+  <div class="fig-row">
+    <figure>
+      <img src="assets/fig7_reach_sectors.png" alt="Targeted Industry Reach" />
+      <figcaption><strong>Fig. 8.</strong> Deployment suitability across targeted EV and storage segments, led by high-volume e-2W/3W fleets and battery swapping packs.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/fig8_bom_cost.png" alt="Hardware BOM Cost Comparison" />
+      <figcaption><strong>Fig. 9.</strong> Unit monitoring BOM comparison illustrating &gt;10× cost reduction vs. cloud/GPU stacks and &gt;45× vs. lab gas/IR instrumentation.</figcaption>
+    </figure>
+  </div>
+
+  <figure>
+    <img src="assets/fig9_mcu_footprint.png" alt="On-Device Edge MCU Footprint" style="max-height: 52mm;" />
+    <figcaption><strong>Fig. 10.</strong> On-device resource utilization on an ESP32-class microcontroller confirming deterministic real-time execution (&lt;20 ms inference within a 50 ms budget) and 0% cloud dependency.</figcaption>
+  </figure>
+
+  <table class="data-table">
+    <caption>Table 5. Hardware Migration Path from TRL-4 Bench Prototype to Commercial Pilot (TRL 7)</caption>
+    <thead>
+      <tr>
+        <th>Subsystem</th>
+        <th>Current TRL-4 Prototype</th>
+        <th>Target Rev-B Product / Pilot</th>
+        <th>Commercial &amp; Safety Benefit</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Microcontroller</strong></td>
+        <td>ESP32 DevKit (Serial / Wi-Fi)</td>
+        <td>STM32G474 + ATECC608B Secure Element</td>
+        <td>Automotive FDCAN + signed firmware integrity</td>
+      </tr>
+      <tr>
+        <td><strong>Voltage Front End</strong></td>
+        <td>3× ADS1115 + calibrated 330k/10k</td>
+        <td>TI BQ76952 Battery Monitor AFE (3–16S)</td>
+        <td>Direct level-shifted mV accuracy, zero divider drain</td>
+      </tr>
+      <tr>
+        <td><strong>Thermal &amp; Current</strong></td>
+        <td>10 kΩ NTC + TL431 / ACS712</td>
+        <td>6–8 NTCs (0.1% ref) + TI INA228 Shunt</td>
+        <td>Sub-0.2 °C thermal stability &amp; fast overcurrent pin</td>
+      </tr>
+      <tr>
+        <td><strong>Bus &amp; Traceability</strong></td>
+        <td>USB Serial + Web Dashboard</td>
+        <td>Listen-Only CAN + QSPI Black-Box Flash</td>
+        <td>Zero BMS interference + Battery Aadhaar (BPAN) ready</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Phased Go-To-Market Plan (Paid Pilots → BMS Firmware SDK)</h3>
+  <ol>
+    <li><strong>TRL 4 (Completed — 2026):</strong> 12S calibrated acquisition bench, NVS calibration firmware, NREL/NASA/CALCE DTW+ML pipeline, and live telemetry dashboard.</li>
+    <li><strong>TRL 5–6 (Rev B PCB &amp; Soak Validation):</strong> Custom STM32G4 + BQ76952 PCB, potted IP-rated enclosure, FMEA safety analysis, and injected sensor-fault / mild-thermal bench verification.</li>
+    <li><strong>TRL 7 (Fleet Pilots &amp; Licensing):</strong> Deploy 10–20 listen-only units with e-2W/3W pack assemblers or swapping operators to log false-alarm rate per 1,000 operating hours before scaling via OEM SDK licensing.</li>
+  </ol>
+
+  <!-- ==================== SECTION 6: REFERENCES ==================== -->
+  <h2>6. References, Benchmark Datasets &amp; Standards</h2>
+  <p>
+    The precursor physics, DTW anomaly alignment methodology, experimental failure benchmarks, and regulatory requirements cited in this technical report are grounded in the following verified sources:
+  </p>
+
+  <h3>Peer-Reviewed Research Literature</h3>
+  <ol class="refs">
+    <li>X. Feng, M. Ouyang, X. Liu, L. Lu, Y. Xia, and X. He, "Thermal runaway mechanism of lithium ion battery for electric vehicles: A review," <em>Energy Storage Materials</em>, vol. 10, pp. 246–267, Jan. 2018. <span class="doi">DOI: 10.1016/j.ensm.2017.05.013</span></li>
+    <li>D. P. Finegan et al., "The battery failure databank: Insights from an open-access database of thermal runaway behaviors of Li-ion cells and a resource for benchmarking risks," <em>Journal of Power Sources</em>, vol. 597, Art. no. 234106, 2024. <span class="doi">DOI: 10.1016/j.jpowsour.2024.234106</span></li>
+    <li>W. Du, J. Chen, Z. Xing, F. Zhang, and M. Wu, "Battery fault diagnosis and thermal runaway warning based on the Feature-Exponential-Function and Dynamic Time Warping method," <em>Journal of Power Sources / MDPI Power Systems Literature</em> (DTW multi-signal voltage and temperature discrepancy tracking).</li>
+    <li><em>Journal of Power Sources</em>, "Temperature enhanced early detection of internal short circuits in lithium-ion batteries using an extended Kalman filter," vol. 591, Art. no. 233874, 2024. <span class="doi">DOI: 10.1016/j.jpowsour.2023.233874</span></li>
+    <li><em>Applied Energy</em>, "Early warning of thermal runaway for larger-format lithium iron-phosphate battery by coupling internal pressure and temperature," vol. 383, Art. no. 125396, 2025. <span class="doi">DOI: 10.1016/j.apenergy.2025.125396</span></li>
+    <li><em>Journal of Power Sources</em>, "Internal short circuit early detection of lithium-ion batteries from impedance spectroscopy using deep learning," vol. 563, Art. no. 232791, 2023. <span class="doi">DOI: 10.1016/j.jpowsour.2023.232791</span></li>
+  </ol>
+
+  <h3>Open Benchmark Datasets &amp; Technical Incident Reports</h3>
+  <ol class="refs" start="7">
+    <li>B. Saha and K. Goebel, "Battery Data Set," <em>NASA Ames Prognostics Data Repository</em>, NASA Ames Research Center, Moffett Field, CA, 2007.</li>
+    <li>D. Hill (DNV GL), "McMicken Battery Energy Storage System Event: Technical Analysis and Recommendations," Technical Report prepared for Arizona Public Service (APS), July 2020.</li>
+  </ol>
+
+  <h3>National &amp; International Safety Standards</h3>
+  <ol class="refs" start="9">
+    <li>Ministry of Road Transport and Highways (MoRTH) / ARAI, India, <em>AIS-156 (Amendment 3): Specific Requirements for L-Category Electric Power Train Vehicles</em>, and BIS <em>IS 17855:2022</em> (microprocessor BMS, ≥4 thermal sensors, audio-visual thermal warning, data logging, and IPX7 requirements).</li>
+    <li>Ministry of Industry and Information Technology (MIIT), China, <em>GB 38031-2025: Electric Vehicles Traction Battery Safety Requirements</em> (2-hour "No Fire, No Explosion" thermal propagation containment and post-300 fast-charge cycle safety verification).</li>
+  </ol>
+
+  <div style="margin-top: 22pt; padding-top: 10pt; border-top: 1pt solid #0f2942; font-family: 'Segoe UI', Arial, sans-serif; font-size: 8.4pt; color: #334155;">
+    <strong>Prepared by:</strong> Naren.V (715525106075), Pratyush.S (715525106087), Prithiv. SJ (715525106088), Niranjan B (715525106077) — ECE, PSG iTech (2026).<br/>
+    <strong>Mentored by:</strong> Dr. M. Sowmiya (<span class="mono">sowmiya@psgitech.ac.in</span>, ML) &amp; Ms. N. Susithra (<span class="mono">susithra@psgitech.ac.in</span>).
+  </div>
+
+</body>
+</html>
